@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/vite-env.d.ts","./src/components/adminview.tsx","./src/components/employeeview.tsx","./src/components/financeview.tsx","./src/components/header.tsx","./src/components/loginview.tsx","./src/components/managerview.tsx","./src/components/ui.tsx","./src/lib/supabase.ts"],"version":"5.9.3"}

@@ -1,0 +1,7 @@
+-- ============================================================================
+-- Seed — App de gestión de gastos
+--
+-- Sin datos de prueba: los usuarios llegan mediante Google OAuth o magic link.
+-- El trigger on_auth_user_created crea el perfil automáticamente, y el PRIMER
+-- usuario registrado (o matritscom@gmail.com) recibe el rol 'admin'.
+-- ============================================================================
