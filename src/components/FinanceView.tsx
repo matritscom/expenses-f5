@@ -91,7 +91,7 @@ export default function FinanceView({
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const loadBatches = async () => {
       const { data, error } = await supabase
         .from('expense_batches')
         .select('*, items:expense_items(*), employee:profiles!expense_batches_employee_id_fkey(*)')
@@ -100,9 +100,27 @@ export default function FinanceView({
       if (!alive) return;
       if (error) setError(error.message);
       else setBatches((data ?? []) as ExpenseBatch[]);
-    })();
+    };
+
+    void loadBatches();
+
+    // Realtime: recargar cuando cambien lotes con estado aprobado o pagado
+    const sub = supabase
+      .channel('finance-batches')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'expense_batches',
+        },
+        () => void loadBatches(),
+      )
+      .subscribe();
+
     return () => {
       alive = false;
+      void supabase.removeChannel(sub);
     };
   }, [refreshKey, bump]);
 

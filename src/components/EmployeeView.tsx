@@ -80,7 +80,7 @@ export default function EmployeeView({
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const loadBatches = async () => {
       const { data, error } = await supabase
         .from('expense_batches')
         .select('*, items:expense_items(*)')
@@ -89,9 +89,28 @@ export default function EmployeeView({
       if (!alive) return;
       if (error) setError(error.message);
       else setBatches((data ?? []) as ExpenseBatch[]);
-    })();
+    };
+
+    void loadBatches();
+
+    // Realtime: recargar cuando cambien los lotes del empleado
+    const sub = supabase
+      .channel(`employee-${profile.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'expense_batches',
+          filter: `employee_id=eq.${profile.id}`,
+        },
+        () => void loadBatches(),
+      )
+      .subscribe();
+
     return () => {
       alive = false;
+      void supabase.removeChannel(sub);
     };
   }, [profile.id, refreshKey, bump]);
 

@@ -68,7 +68,7 @@ export default function AdminView({
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const loadData = async () => {
       const [batchesRes, eventsRes] = await Promise.all([
         supabase.from('expense_batches').select('*, items:expense_items(*)'),
         supabase
@@ -84,10 +84,31 @@ export default function AdminView({
       else setBatches((batchesRes.data ?? []) as ExpenseBatch[]);
       if (eventsRes.error) setError(eventsRes.error.message);
       else setEvents((eventsRes.data ?? []) as AdminEvent[]);
-    })();
+    };
+
+    // Carga inicial
+    void loadData();
     void loadUsers();
+
+    // Realtime: recargar cuando cambie cualquier lote o evento
+    const batchSub = supabase
+      .channel('admin-batches')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expense_batches' }, () =>
+        void loadData(),
+      )
+      .subscribe();
+
+    const eventSub = supabase
+      .channel('admin-events')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'batch_events' }, () =>
+        void loadData(),
+      )
+      .subscribe();
+
     return () => {
       alive = false;
+      void supabase.removeChannel(batchSub);
+      void supabase.removeChannel(eventSub);
     };
   }, [refreshKey, bump, loadUsers]);
 

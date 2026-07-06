@@ -36,7 +36,7 @@ export default function ManagerView({
 
   useEffect(() => {
     let alive = true;
-    (async () => {
+    const loadBatches = async () => {
       const { data, error } = await supabase
         .from('expense_batches')
         .select('*, items:expense_items(*), employee:profiles!expense_batches_employee_id_fkey(*)')
@@ -46,9 +46,28 @@ export default function ManagerView({
       if (!alive) return;
       if (error) setError(error.message);
       else setBatches((data ?? []) as ExpenseBatch[]);
-    })();
+    };
+
+    void loadBatches();
+
+    // Realtime: recargar cuando cambie el estado de lotes para este manager
+    const sub = supabase
+      .channel(`manager-${profile.id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'expense_batches',
+          filter: `manager_id=eq.${profile.id}`,
+        },
+        () => void loadBatches(),
+      )
+      .subscribe();
+
     return () => {
       alive = false;
+      void supabase.removeChannel(sub);
     };
   }, [profile.id, refreshKey, bump]);
 
